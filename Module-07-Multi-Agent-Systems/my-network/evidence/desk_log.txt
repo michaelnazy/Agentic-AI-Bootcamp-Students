@@ -1,0 +1,6 @@
+(.venv) PS C:\Users\micha\Documents\Agentic-AI-Bootcamp-Students\Module-07-Multi-Agent-Systems\my-network> python remote_desk.py
+📞 Recruiter Desk is open on http://127.0.0.1:9999
+📞 incoming call · SendMessage · 138 characters
+✅ replied TASK_STATE_COMPLETED · $0.00003
+📞 incoming call · SendMessage · 127 characters
+✅ replied TASK_STATE_COMPLETED · $0.00004

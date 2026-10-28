@@ -1,0 +1,20 @@
+(.venv) PS C:\Users\micha\Documents\Agentic-AI-Bootcamp-Students\Module-07-Multi-Agent-Systems\my-network> python manager.py
+
+=== RUNNING SCENARIO: match ===
+
+--- WHITEBOARD ---
+[lead] routed to: skills recruiter
+[recruiter] OK: All requirements met.
+[skills] The CV clearly shows skills in SQL and Python, meeting the requirements for the Junior Data Analyst position.
+------------------
+expected 'APPLY', got 'APPLY'
+
+=== RUNNING SCENARIO: stretch ===
+
+--- WHITEBOARD ---
+[lead] routed to: gaps recruiter
+[gaps] The candidate lacks the required 5 years of experience and proficiency in PyTorch. To close these gaps, they should gain hands-on experience through internships or projects focused on machine learning and actively learn PyTorch through courses or practical applications.
+[recruiter] MISSING: PyTorch experience.  
+MISSING: 5 years experience.
+------------------
+expected "DON'T APPLY YET", got "DON'T APPLY YET"

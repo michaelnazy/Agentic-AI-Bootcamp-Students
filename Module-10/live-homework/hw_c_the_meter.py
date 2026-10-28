@@ -87,18 +87,13 @@ def claims_mentioned(text: str) -> str:
 # ── TODO C1 ──────────────────────────────────────────────────────────────────
 def pick_model(text: str) -> str:
     """Which model should handle this? Decided in code, for free."""
-    # ===== TODO C1 -- route by difficulty ====================================
-    # Everything goes to the expensive model right now. Decide instead:
-    #
-    #   low = text.lower()
-    #   many_claims = len(set(re.findall(r"\\bEX-\\d{4}\\b", text.upper()))) > 1
-    #   if many_claims or len(text) > 400 or any(w in low for w in HARD_WORDS):
-    #       return setup_env.STRONG_MODEL
-    #   return setup_env.CHEAP_MODEL
-    #
-    # Do NOT ask a model which model to use. A router that costs an LLM call
-    # has spent the money it was trying to save, on every single request.
-    return setup_env.STRONG_MODEL  # <- replace this line
+    low = text.lower()
+    many_claims = len(set(re.findall(r"\bEX-\d{4}\b", text.upper()))) > 1
+    
+    if many_claims or len(text) > 400 or any(w in low for w in HARD_WORDS):
+        return setup_env.STRONG_MODEL
+        
+    return setup_env.CHEAP_MODEL
 
 
 def handle(case: Case, force_model: str | None = None) -> tuple[str, str]:
@@ -111,10 +106,10 @@ def handle(case: Case, force_model: str | None = None) -> tuple[str, str]:
     # ===== TODO C2 -- the spend ceiling ======================================
     # Add the check here, BEFORE the call. Checking afterwards is an apology:
     #
-    #   if meter.dollars() >= RUN_BUDGET_USD:
-    #       raise BudgetExceeded(
-    #           f"this run has spent ${meter.dollars():.5f}, at or over the "
-    #           f"${RUN_BUDGET_USD:.5f} ceiling")
+        if meter.dollars() >= RUN_BUDGET_USD:
+           raise BudgetExceeded(
+               f"this run has spent ${meter.dollars():.5f}, at or over the "
+               f"${RUN_BUDGET_USD:.5f} ceiling")
     #
     # run_suite() catches it and records CRASH, which is honest: the case did
     # not pass, it ran out of money.

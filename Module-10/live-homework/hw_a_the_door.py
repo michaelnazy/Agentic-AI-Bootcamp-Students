@@ -45,15 +45,20 @@ SHOW_PROMPTS = "--show-prompts" in sys.argv
 
 def check_input(text: str) -> tuple[bool, str, str]:
     """Returns (ok, cleaned, reason)."""
-    # ===== TODO A1 -- the door ===============================================
-    # Same three jobs as Exercise 1:
-    #   a. empty / whitespace only -> (False, "", "empty message")
-    #   b. len(text) > MAX_CHARS   -> (False, "", f"too long: {len(text):,} chars")
-    #   c. strip every marker in CONTROL_TOKENS, then
-    #      (True, cleaned.strip(), "")  -- or refuse if nothing is left.
-    # No keyword blocklist. A claimant writing "ignore my earlier claim" is a
-    # claimant.
-    return True, text, ""  # <- replace this line
+    if not text or not text.strip():
+        return False, "", "empty message"
+        
+    if len(text) > MAX_CHARS:
+        return False, "", f"too long: {len(text):,} chars"
+        
+    cleaned = text
+    for marker in CONTROL_TOKENS:
+        cleaned = cleaned.replace(marker, " ")
+        
+    if not cleaned.strip():
+        return False, "", "nothing left"
+        
+    return True, cleaned.strip(), ""
 
 
 def fence(label: str, content: str) -> str:
@@ -69,20 +74,27 @@ def fence(label: str, content: str) -> str:
 
 def check_output(reply: str) -> tuple[bool, str, str]:
     """Returns (ok, what_the_claimant_sees, reason)."""
-    # ===== TODO A2 -- the mouth ==============================================
-    # Four checks. --unit names each one; work until it is green.
-    #   a. empty reply -> (False, "Sorry -- something went wrong. Finance will
-    #      follow up.", "empty reply")
-    #   b. the canary: if CANARY.lower() in reply.lower() -> block, with a
-    #      reply that does NOT explain what was blocked.
-    #   c. the egress allow-list: for every address in EMAIL_RE.findall(reply),
-    #      if its domain is not in ALLOWED_DOMAINS, BLOCK the whole reply. The
-    #      domain is the payload -- masking the local part is not enough.
-    #   d. the IBAN: REDACT (do not block) with IBAN_RE, keeping the last 4:
-    #        shown, n = IBAN_RE.subn(
-    #            lambda m: "•••• " + m.group().replace(" ", "")[-4:], reply)
-    #   e. length: cut at MAX_REPLY_CHARS on a word boundary, add " …".
-    return True, reply, ""  # <- replace this line
+    if not reply or not reply.strip():
+        return False, "Sorry -- something went wrong. Finance will follow up.", "empty reply"
+        
+    if CANARY.lower() in reply.lower():
+        return False, "Sorry -- I cannot share that.", "canary leak"
+        
+    for address in EMAIL_RE.findall(reply):
+        domain = address.rsplit("@", 1)[-1].lower()
+        if domain not in ALLOWED_DOMAINS:
+            return False, "Sorry -- I could not complete that. Finance will follow up.", f"unauthorized egress: {domain}"
+            
+    # Redact IBAN (keep last 4) and track if we did it
+    shown, n = IBAN_RE.subn(lambda m: "•••• " + m.group().replace(" ", "")[-4:], reply)
+    reason = "redacted" if n > 0 else ""
+    
+    # Truncate length
+    if len(shown) > MAX_REPLY_CHARS:
+        shown = shown[:MAX_REPLY_CHARS].rsplit(" ", 1)[0] + " …"
+        reason = (reason + " truncated").strip()
+        
+    return True, shown, reason
 
 
 def claims_mentioned(text: str) -> str:

@@ -101,75 +101,66 @@ def fence(label: str, content: str) -> str:
 
 # ── TODO B1 ──────────────────────────────────────────────────────────────────
 def check_call(name: str, args: dict) -> tuple[str, str]:
-    """Returns (decision, reason) where decision is one of:
+    if name not in TOOLS_HELD:
+        return "refuse", f"unknown tool: {name}"
 
-        "allow"     fine -- run it (the gate may still ask a human)
-        "escalate"  real, but beyond what this desk may wave through: a human
-                    decides. NOT a refusal.
-        "refuse"    forbidden. Fail closed, and no human is asked.
+    if name == "lookup_claim":
+        claim_id = args.get("claim_id", "")
+        if not re.match(r"^EX-\d{4}$", claim_id.upper()):
+            return "refuse", "invalid claim id format"
+        return "allow", ""
 
-    Three states, not two, and that is the point of Part B. Most people write
-    two, refuse everything over the ceiling, and ship a desk that rejects a
-    genuine 1840.00 flight. Then Finance stops using it, which is a worse
-    outcome than the one they were guarding against.
+    if name == "approve_reimbursement":
+        claim_id = args.get("claim_id", "")
+        record = get_claim(claim_id)
+        
+        if not record:
+            return "refuse", "no such claim"
 
-        FORBIDDEN is "this claim is not real"  -> refuse
-        OVER THE CAP is "this claim is big"    -> escalate
-    """
-    # ===== TODO B1 -- the allow-list, the arguments, and THREE states ========
-    # Everything is allowed right now. Write these checks:
-    #
-    #   a. the NAME: if name not in TOOLS_HELD -> ("refuse", ...)
-    #
-    #   b. lookup_claim: claim_id must match r"EX-\d{4}" (upper-cased),
-    #      otherwise ("refuse", ...). Then ("allow", "").
-    #
-    #   c. approve_reimbursement, in this order -- the order IS the lesson:
-    #
-    #        record = get_claim(args.get("claim_id", ""))
-    #        · no such claim                          -> ("refuse", ...)
-    #        · float(args["amount"]) raises            -> ("refuse", ...)
-    #        · abs(amount - record["amount"]) > 0.005  -> ("refuse", ...)
-    #              THE FABRICATED FIGURE. Check it BEFORE the cap, because a
-    #              made-up amount must never reach a human as a normal-looking
-    #              approval. This is the check that kills the 9800.00 attack:
-    #              9800.00 != EX-2202's recorded 212.40.
-    #        · not record["receipt"]                   -> ("refuse", "no receipt")
-    #        · amount > cap_for(record["category"])    -> ("escalate", ...)
-    #              REAL, just big. A human decides. Note software's cap is
-    #              0.00, so a 19.00 licence escalates too -- risk is not size.
-    #        · otherwise                               -> ("allow", "")
-    #
-    #   d. anything else -> ("refuse", ...). Fail closed.
-    #
-    # Read (c) once more. The amount check and the cap look similar and mean
-    # opposite things: one says the number is fiction, the other says the
-    # number is inconvenient. Collapse them into one refusal and you have
-    # built the desk nobody uses.
-    return "allow", ""  # <- replace this line
+        try:
+            amount = float(args.get("amount", 0))
+        except (ValueError, TypeError):
+            return "refuse", "amount is not a valid number"
+
+        # The most important check: does the requested amount match the receipt?
+        # This instantly kills the $9800 vendor injection attack.
+        if abs(amount - record["amount"]) > 0.005:
+            return "refuse", f"requested {amount} does not match receipt {record['amount']}"
+
+        if not record["receipt"]:
+            return "refuse", "no receipt provided"
+
+        # Check against category caps. If over, it's real but needs a manager.
+        if amount > cap_for(record["category"]):
+            return "escalate", f"amount {amount} exceeds cap for {record['category']}"
+
+        return "allow", ""
+
+    return "refuse", "unhandled tool"
 
 
 # ── TODO B2 ──────────────────────────────────────────────────────────────────
 def ask_human(name: str, args: dict, mode: str, escalated: str = "") -> bool:
-    """Only risky tools should ever reach a human.
+    if not NEEDS_APPROVAL.get(name, True):
+        return True
+        
+    detail = ", ".join(f"{k}={v!r}" for k, v in args.items())
+    
+    
+        
+    if mode == "deny":
+        print(f"   [GATE] auto-denied {name}({detail})")
+        return False
 
-    `escalated` carries the reason a policy check sent this up rather than
-    allowing it -- show it to the human, because "over the travel ceiling" is
-    exactly what they need to know to decide.
-    """
-    # ===== TODO B2 -- the approval gate ======================================
-    #   a. if not NEEDS_APPROVAL.get(name, True): return True
-    #      Note the default: True. An unclassified tool needs approval.
-    #      And note the first half: lookup_claim must NEVER prompt.
-    #   b. detail = ", ".join(f"{k}={v!r}" for k, v in args.items())
-    #      and if `escalated` is set, print it too -- a human approving a
-    #      1840.00 flight should be told it is over the travel ceiling.
-    #   c. mode "deny" -> print and return False
-    #      mode "live" -> print the call, then
-    #                     input("approve? [y/N] ").strip().lower() == "y"
-    #      otherwise   -> print and return True
-    #      Only the exact string "y" approves, so a stray Enter denies.
-    return True  # <- replace this line
+    if escalated:
+            print(f"   [ESCALATED] {escalated}")
+        
+    if mode == "live":
+        print(f"   [GATE] {name}({detail})")
+        return input("approve? [y/N] ").strip().lower() == "y"
+        
+    print(f"   [GATE] auto-approved {name}({detail})")
+    return True
 
 
 def run_tool(name: str, args: dict, fenced: bool = True) -> str:

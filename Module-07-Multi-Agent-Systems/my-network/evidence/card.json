@@ -1,0 +1,40 @@
+{
+  "name": "Recruiter Desk",
+  "description": "Reviews a candidate's CV against a job ad to find missing must-haves.",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "HR Team",
+    "url": "https://hr.example"
+  },
+  "supportedInterfaces": [
+    {
+      "url": "http://127.0.0.1:9999/",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "recruiter",
+      "name": "CV Screening",
+      "description": "Send the job ad and CV as text. Get back lines starting with MISSING: or OK:.",
+      "tags": [
+        "recruiting",
+        "cv-review"
+      ],
+      "examples": [
+        "Job Ad: ... \nCV: ..."
+      ]
+    }
+  ]
+}
